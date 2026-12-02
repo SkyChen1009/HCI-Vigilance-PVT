@@ -1,0 +1,18 @@
+﻿Section,Measure,Value,Unit
+Basic trial statistics,Total trials,64,trials
+Basic trial statistics,"Valid trials (RT ≥ 100 ms, lapses included)",64,trials
+Basic trial statistics,Error trials (false starts + lapses),7,trials
+Basic trial statistics,  False starts / anticipations (RT < 100 ms),0,trials
+Basic trial statistics,  Lapses (RT ≥ 500 ms),7,trials
+Basic trial statistics,Error-free trials (100 ≤ RT < 500 ms),57,trials
+Performance summary (7 PVT metrics),"1. 1/RT (mean reciprocal RT, all valid trials)",3.11,1/s
+Performance summary (7 PVT metrics),2. 1/RT500 (mean 1/RT excluding lapses),3.33,1/s
+Performance summary (7 PVT metrics),3. 1/RT variability (90th - 10th percentile of 1/RT),1.91,1/s
+Performance summary (7 PVT metrics),4. False RT (false starts / valid stimuli),0.00,%
+Performance summary (7 PVT metrics),5. Lapses (RT ≥ 500 ms),7 (10.9%),count (% of valid)
+Performance summary (7 PVT metrics),6. Fastest 10% (mean 1/RT of fastest 6 RTs),4.21,1/s
+Performance summary (7 PVT metrics),7. Slowest 10% (mean 1/RT of slowest 6 RTs),1.14,1/s
+Supplementary,Mean RT,366.17,ms
+Supplementary,Median RT,312.50,ms
+Supplementary,SD of RT,189.29,ms
+Supplementary,Fastest / slowest RT,222 / 1272,ms

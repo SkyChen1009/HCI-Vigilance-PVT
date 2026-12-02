@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="守夜燈塔">
+<meta name="theme-color" content="#061a21">
+<title>守夜燈塔 Night Watch</title>
+<style>
+/*
+VOICE: calm night-shift game wearing native iOS chrome
+IDEA: a lighthouse keeper's watch log — every ship flare is one PVT stimulus
+PICTURE: full-bleed night sea; small ships light up at random spots on the water
+COLOUR and TYPE: sea black-teal, lamp gold, flare white, coral for errors; SF system font
+LAYOUT: iOS large-title screens, inset grouped lists, full-screen canvas game
+*/
+:root{color-scheme:dark;--bg:#061a21;--card:rgba(255,255,255,.07);--sep:rgba(255,255,255,.10);--ink:#eef6f7;--dim:rgba(235,245,247,.6);
+--gold:#ffd27a;--coral:#ff6b5e;--mint:#5ee6b0;--amber:#ffb35c;--blue:#64d2ff;
+--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.screen{position:fixed;inset:0;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg)}
+.screen.on{display:block}
+.wrap{max-width:560px;margin:0 auto;padding:calc(var(--st) + 22px) calc(var(--sr) + 18px) calc(var(--sb) + 30px) calc(var(--sl) + 18px)}
+h1{font-size:34px;line-height:1.08;font-weight:800;margin:6px 0 2px}
+.sub{color:var(--dim);font-size:15px;margin:0 0 18px}
+.hero{border-radius:22px;overflow:hidden;background:#0a2a33;aspect-ratio:9/5;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.hero svg{display:block;width:100%;height:100%}
+.hd{font-size:13px;color:var(--dim);margin:24px 16px 7px}
+.group{background:var(--card);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:9px 16px;border-bottom:.5px solid var(--sep)}
+.row:last-child{border-bottom:0}
+.row .l{display:flex;flex-direction:column;flex:1 1 auto}
+.row small{color:var(--dim);font-size:12px}
+.row .v{font-variant-numeric:tabular-nums;font-weight:600;text-align:right;white-space:nowrap;flex:none}
+.row .v i{font-style:normal;color:var(--dim);font-weight:400;font-size:14px;margin-left:3px}
+.row.col{flex-direction:column;align-items:stretch;gap:8px}
+.seg{display:flex;background:rgba(118,118,128,.24);border-radius:9px;padding:2px;flex:0 1 230px}
+.row.col .seg{flex:none}
+.seg button{flex:1;border:0;background:none;font-size:13px;font-weight:600;padding:7px 6px;border-radius:7px;min-height:32px;white-space:nowrap}
+.seg button.on{background:#5b5b60;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.row input[type=text]{background:none;border:0;color:var(--ink);font-size:16px;text-align:right;width:140px}
+.btn{display:block;width:100%;min-height:54px;border:0;border-radius:14px;background:var(--gold);color:#1d1400;font-size:17px;font-weight:700;margin-top:22px}
+.btn.sec{background:var(--card);color:var(--ink);margin-top:10px}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.btns .btn{margin:0}
+.note{color:var(--dim);font-size:13px;margin:8px 16px 0}
+details.group summary{list-style:none;padding:14px 16px;font-weight:600;display:flex;justify-content:space-between;gap:10px}
+details.group summary::-webkit-details-marker{display:none}
+details.group summary::after{content:"›";color:var(--dim);transform:rotate(90deg)}
+details.group[open] summary::after{transform:rotate(-90deg)}
+details .body{padding:0 16px 14px;color:var(--dim);font-size:14px}
+details .body b{color:var(--ink);font-weight:600;display:block;margin-top:10px}
+details .body p{margin:2px 0 0}
+/* game */
+#game{background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden}
+#cv{position:absolute;inset:0;display:block}
+.hud{position:absolute;left:0;right:0;top:0;padding:calc(var(--st) + 10px) calc(var(--sr) + 16px) 0 calc(var(--sl) + 16px);display:flex;align-items:center;gap:12px;pointer-events:none}
+.hud-btn{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:17px;flex:none}
+.tbar{flex:1;display:flex;flex-direction:column;gap:5px;align-items:center}
+.tbar b{font-size:15px;font-variant-numeric:tabular-nums}
+.track{width:100%;max-width:240px;height:4px;border-radius:2px;background:rgba(255,255,255,.15);overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--gold)}
+.score{min-width:64px;text-align:right;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:0 20px calc(var(--sb) + 16px);display:flex;justify-content:center;gap:10px;pointer-events:none}
+.pill{background:rgba(0,0,0,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:20px;padding:7px 14px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#game.classic .score,#game.classic .foot{visibility:hidden}
+/* high-load HUD: task-irrelevant, constantly changing information (sky area only, never over the sea) */
+.load{position:absolute;left:calc(var(--sl) + 12px);right:calc(var(--sr) + 12px);top:calc(var(--st) + 64px);display:none;flex-direction:column;gap:6px;pointer-events:none;font-variant-numeric:tabular-nums}
+#game.high .load{display:flex}
+.ticker{background:rgba(255,179,92,.16);border-radius:10px;padding:6px 10px;font-size:13px;color:#ffd9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ticker.flash{animation:fl .5s}
+@keyframes fl{from{background:rgba(255,179,92,.45)}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stats div{background:rgba(255,255,255,.08);border-radius:9px;padding:5px 8px;font-size:11px;color:var(--dim);line-height:1.25}
+.stats b{display:block;color:var(--ink);font-size:15px}
+.recent{display:flex;gap:5px;font-size:12px;min-height:21px}
+.recent span{background:rgba(100,210,255,.15);color:#bfeaff;border-radius:7px;padding:3px 7px}
+.foot .extra{display:none}
+#game.high .foot .extra{display:inline-block}
+#count{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(3,14,18,.55);pointer-events:none;text-align:center;padding:24px}
+#count.on{display:flex}
+#count b{font-size:96px;font-weight:800;line-height:1}
+#count span{color:var(--dim);font-size:16px;max-width:300px}
+/* sheets */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.scrim.on{display:flex}
+.sheet{width:100%;max-width:560px;background:#13262c;border-radius:16px 16px 0 0;padding:8px 20px calc(var(--sb) + 22px);animation:up .28s ease-out}
+.grab{width:36px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:0 auto 14px}
+.sheet h2{font-size:22px;margin:0 0 4px}
+.sheet .mode{color:var(--gold);font-size:14px;font-weight:600;margin:0 0 8px}
+.rule{display:flex;gap:14px;align-items:flex-start;margin:12px 0}
+.rule svg{flex:none;width:34px;height:34px}
+.rule p{margin:0;font-size:15px;color:var(--dim)}
+.rule p b{color:var(--ink);display:block;font-size:16px}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.sheet,.ticker.flash{animation:none}}
+/* results */
+.big{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;background:linear-gradient(140deg,#123c46,#0b2229);border-radius:20px;padding:18px}
+.grade{width:84px;height:84px;border-radius:22px;background:var(--gold);color:#1d1400;display:grid;place-items:center;font-size:44px;font-weight:900}
+.big h3{margin:0;font-size:21px}
+.big p{margin:4px 0 0;color:var(--dim);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.kpi{background:var(--card);border-radius:14px;padding:12px;text-align:center}
+.kpi b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--dim)}
+.warn{background:rgba(255,179,92,.12);color:var(--amber);border-radius:12px;padding:10px 14px;font-size:14px;margin-top:10px}
+.fig{position:relative;height:220px;background:var(--card);border-radius:14px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--dim);margin:8px 16px 0}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.halves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 16px;border-bottom:.5px solid var(--sep)}
+.halves div{background:rgba(255,255,255,.05);border-radius:12px;padding:10px 12px}
+.halves span{display:block;font-size:12px;color:var(--dim)}
+.halves b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.halves small{font-size:12px;color:var(--dim)}
+.tlx{padding:10px 16px;border-bottom:.5px solid var(--sep)}
+.tlx-h{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.tlx-h small{display:block;color:var(--dim);font-size:12px}
+.tlx-h output{font-weight:700;font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
+.tlx input{width:100%;margin:8px 0 0;accent-color:var(--gold);height:28px}
+.tlx-e{display:flex;justify-content:space-between;font-size:11px;color:var(--dim)}
+.sdt{width:100%;border-collapse:separate;border-spacing:6px;font-size:13px;padding:6px 10px}
+.sdt th{color:var(--dim);font-weight:500;text-align:center;padding:2px}
+.sdt td{background:rgba(255,255,255,.06);border-radius:10px;padding:8px 6px;text-align:center;font-variant-numeric:tabular-nums}
+.sdt td b{display:block;font-size:20px}
+.sdt td.h{color:var(--mint)}.sdt td.m{color:var(--amber)}.sdt td.f{color:var(--coral)}.sdt td.c{color:var(--blue)}
+.rate{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:12px 16px}
+.rate button{min-height:48px;border-radius:12px;border:0;background:rgba(255,255,255,.08);font-size:18px;font-weight:700}
+.rate button.on{background:var(--gold);color:#1d1400}
+.rate-l{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);padding:0 16px 12px}
+.tbl{overflow-x:auto}
+table.raw{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.raw th,.raw td{padding:7px 6px;text-align:right;border-bottom:.5px solid var(--sep);white-space:nowrap}
+.raw th:first-child,.raw td:first-child{text-align:left}
+.raw th{color:var(--dim);font-weight:500}
+.t-valid{color:var(--mint)}.t-lapse,.t-timeout{color:var(--amber)}.t-false_start{color:var(--coral)}
+#toast{position:fixed;left:50%;bottom:calc(var(--sb) + 30px);transform:translateX(-50%);background:rgba(40,60,66,.96);padding:10px 18px;border-radius:20px;font-size:14px;z-index:30;display:none;white-space:nowrap}
+#toast.on{display:block}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<section class="screen on" id="home"><div class="wrap">
+  <h1>守夜燈塔</h1>
+  <p class="sub">Night Watch · 心理動作警覺測驗（PVT）遊戲</p>
+  <div class="hero" aria-hidden="true"><svg viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04131a"/><stop offset="1" stop-color="#15434e"/></linearGradient>
+      <linearGradient id="hw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e3a45"/><stop offset="1" stop-color="#041419"/></linearGradient>
+      <linearGradient id="hb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd27a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient>
+      <radialGradient id="hf"><stop offset="0" stop-color="#fffbea"/><stop offset=".25" stop-color="#fff1c2" stop-opacity=".9"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="360" height="200" fill="url(#hs)"/>
+    <g fill="#fff" opacity=".7"><circle cx="40" cy="22" r=".9"/><circle cx="120" cy="40" r="1.1"/><circle cx="200" cy="18" r=".8"/><circle cx="300" cy="30" r="1.2"/><circle cx="330" cy="70" r=".8"/><circle cx="160" cy="70" r=".7"/><circle cx="250" cy="55" r="1"/><circle cx="90" cy="80" r=".7"/></g>
+    <rect y="110" width="360" height="90" fill="url(#hw)"/>
+    <path d="M0 126q30-4 60 0t60 0 60 0 60 0 60 0 60 0M0 146q30-5 60 0t60 0 60 0 60 0 60 0 60 0" stroke="#8cd2dc" stroke-opacity=".15" fill="none"/>
+    <polygon points="78,52 360,26 360,90" fill="url(#hb)"/>
+    <path d="M30 200 46 168 70 160 104 170 120 200Z" fill="#06161b"/>
+    <path d="M64 165 70 62h16l6 103Z" fill="#e8eef0"/><path d="M66 140h24l1 12H65ZM67 110h22l1 12H66ZM68 80h20l1 12H67Z" fill="#c8524a"/>
+    <rect x="68" y="48" width="20" height="14" rx="2" fill="#ffd27a"/><path d="M64 48h28l-14-12Z" fill="#1d2f35"/>
+    <circle cx="262" cy="118" r="20" fill="url(#hf)"/>
+    <path d="M250 134h26l-4 6h-18Z" fill="#06161b"/><rect x="262" y="120" width="1.5" height="14" fill="#06161b"/>
+  </svg></div>
+
+  <div class="hd">設定</div>
+  <div class="group">
+    <div class="row col"><div class="l">介面條件<small>Interface condition — 實驗的自變項</small></div>
+      <div class="seg" data-k="mode"><button data-v="low" class="on">精簡 HUD</button><button data-v="high">高負荷 HUD</button><button data-v="classic">經典 PVT</button></div></div>
+    <div class="row"><div class="l">遊戲時長<small>Session length</small></div>
+      <div class="seg" data-k="dur"><button data-v="180" class="on">3 分鐘</button><button data-v="30">練習 30 秒</button></div></div>
+    <div class="row"><div class="l">隨機間隔 ISI<small>Inter-stimulus interval</small></div>
+      <div class="seg" data-k="isi"><button data-v="1000-3000" class="on">1–3 s</button><button data-v="1000-4000">1–4 s</button><button data-v="2000-10000">2–10 s</button></div></div>
+    <div class="row"><div class="l">背景動態<small>減少動態可降低視覺干擾</small></div>
+      <div class="seg" data-k="calm"><button data-v="0" id="calm0" class="on">正常</button><button data-v="1" id="calm1">減少</button></div></div>
+    <div class="row"><div class="l">受試者代號<small>Participant ID</small></div>
+      <input type="text" id="pid" placeholder="例如 P01" maxlength="20" autocomplete="off"></div>
+  </div>
+  <p class="note" id="modeNote"></p>
+
+  <button class="btn" id="startBtn">開始守夜</button>
+
+  <div id="histWrap" hidden><div class="hd">最近紀錄（3 分鐘場次）</div><div class="group" id="hist"></div>
+    <button class="btn sec" id="allBtn">匯出所有場次 CSV</button>
+    <p class="note" id="allNote"></p></div>
+
+  <div class="hd">HCI 設計概念</div>
+  <details class="group" open><summary>設計原因：用「畫面資訊量」操弄認知負荷</summary><div class="body">
+    <b>1. 要解決的問題</b>
+    <p>遊戲化一定會在畫面上加東西（分數、動畫、資訊）。這些東西本身會佔用注意力與工作記憶。如果加太多，玩家反應變慢可能是「被介面干擾」，而不是「不夠警覺」，PVT 就失去效度。</p>
+    <b>2. 依據的概念：認知負荷</b>
+    <p>工作記憶的容量有限（期中 Q4）。玩家同時要處理的資訊愈多，能分給「偵測船燈」的資源就愈少。和任務無關的資訊（visual clutter）只會增加負荷，對任務沒有幫助。</p>
+    <b>3. 主設計怎麼降低負荷（精簡 HUD）</b>
+    <p>・任務維持 0-back：看到就點，不需要記住或比對任何東西。<br>・Chunking：遊戲中只顯示三組資訊（時間進度、分數、救援／連擊），位置固定、不閃爍。<br>・回饋放在等待期：反應後只顯示 0.7 秒，落在下一次隨機間隔裡，不和刺激重疊。<br>・只有一條規則，點螢幕任何地方都算，不需要做決策。</p>
+    <b>4. 為什麼要有「高負荷 HUD」對照組</b>
+    <p>「精簡 HUD 不影響效度」這個主張需要證據。高負荷 HUD 的船燈、規則、計時完全相同，只多了和任務無關、一直變動的資訊（通訊跑馬燈、即時統計、燃料、風速）。如果高負荷組的 RT 較慢、lapse 較多、NASA-TLX 較高，就證明畫面資訊量確實會干擾 PVT，主設計刻意精簡是必要的。</p>
+    <b>5. 為什麼不直接加入 n-back</b>
+    <p>n-back 要求每次都和前 n 個刺激比對，玩家會從「偵測」變成「記憶＋選擇」。RT 會混進工作記憶與決策時間（期中 Q5：每多一層 n 約 +80 ms），量到的就不再是單純的警覺度，違反 Task 2「不影響 PVT 效度」的要求。所以 n-back 只用在結算頁的模型預測，說明 PVT 是 n = 0 的基準。</p>
+    <b>6. 怎麼量負荷</b>
+    <p>客觀：7 項 PVT 指標、lapse、前後半段的變化（time-on-task）。主觀：NASA-TLX 六個分量表（期中 Q6、Topic 6）。滿意度：投入程度 1–5 分（ISO 9241-11）。</p>
+    <b>7. 實驗設計</b>
+    <p>自變項：介面條件（精簡 HUD／高負荷 HUD／經典 PVT）。依變項：PVT 指標、NASA-TLX、投入評分。同一位受試者玩所有條件（within-subjects），並交替順序抵銷練習與疲勞效應。</p>
+    <b>其他輔助概念</b>
+    <p>Signal Detection Theory（hit、false alarm、d′）、Model Human Processor（簡單反應約 240 ms）、負極性夜間畫面與周邊偵測、Universal Design（容錯、低體力負擔、可減少背景動態）。</p>
+  </div></details>
+
+  <div class="hd">PVT 效度</div>
+  <details class="group"><summary>計時與錯誤定義</summary><div class="body">
+    <b>隨機 ISI</b><p>每次刺激在上一次反應後的隨機延遲（均勻分布）出現，無法預期。</p>
+    <b>瞬間出現</b><p>刺激在單一畫格內出現，沒有淡入，沒有聲音，是純視覺刺激。</p>
+    <b>整個螢幕都能點</b><p>點擊任何位置都算反應，不需要瞄準刺激。</p>
+    <b>毫秒計時</b><p>刺激時間取自 requestAnimationFrame 的畫格時間戳，反應取自觸控事件的高解析度時間戳（同一時基）。</p>
+    <b>錯誤定義</b><p>刺激前點擊或 RT &lt; 100 ms 為 false start；RT ≥ 500 ms 為 lapse；30 秒未反應記為 timeout（計入 lapse）。</p>
+  </div></details>
+</div></section>
+
+<!-- GAME -->
+<section class="screen" id="game">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <button class="hud-btn" id="quitBtn" aria-label="暫停">✕</button>
+    <div class="tbar"><b id="tLeft">3:00</b><div class="track"><i id="tProg"></i></div></div>
+    <div class="score" id="hScore">0</div>
+  </div>
+  <div class="load" aria-hidden="true">
+    <div class="ticker" id="ticker">艦隊通訊連線中…</div>
+    <div class="stats">
+      <div>上次 RT<b id="lLast">—</b></div><div>平均 RT<b id="lMean">—</b></div><div>命中率<b id="lHit">—</b></div>
+      <div>Lapses<b id="lLapse">0</b></div><div>燃料<b id="lFuel">100%</b></div><div>風速<b id="lWind">12 節</b></div>
+    </div>
+    <div class="recent" id="lRecent"></div>
+  </div>
+  <div class="foot"><span class="pill" id="hRescued">救援 0 艘</span><span class="pill" id="hStreak">連擊 0</span><span class="pill extra" id="hMult">倍率 ×1.0</span></div>
+  <div id="count"><b id="countN">3</b><span id="countTxt"></span></div>
+</section>
+
+<!-- RESULTS -->
+<section class="screen" id="result"><div class="wrap">
+  <h1>守夜報告</h1>
+  <p class="sub" id="rMeta"></p>
+  <div class="big"><div class="grade" id="rGrade">A</div><div><h3 id="rTitle"></h3><p id="rAdvice"></p></div></div>
+  <div class="kpis">
+    <div class="kpi"><b id="kScore">0</b><span>分數</span></div>
+    <div class="kpi"><b id="kRescued">0</b><span>救援船隻</span></div>
+    <div class="kpi"><b id="kStreak">0</b><span>最高連擊</span></div>
+  </div>
+  <div class="warn" id="rWarn" hidden></div>
+
+  <div class="hd">7 項 PVT 指標（課程 Topic 6 定義）</div>
+  <div class="group" id="rMetrics"></div>
+
+  <div class="hd">試次統計</div>
+  <div class="group" id="rCounts"></div>
+
+  <div class="hd">認知負荷分析</div>
+  <div class="group" id="rLoad"></div>
+  <p class="note">怎麼看：用同一位受試者比較不同介面條件。若高負荷 HUD 的 RT 較慢、lapse 較多、NASA-TLX 較高，代表畫面資訊量會干擾 PVT，這就是主設計保持精簡的原因。</p>
+
+  <div class="hd">NASA-TLX 主觀工作負荷（0–100）</div>
+  <div class="group" id="tlx"></div>
+
+  <div class="hd">這次守夜有多投入？（滿意度）</div>
+  <div class="group"><div class="rate" id="rate"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button></div>
+    <div class="rate-l"><span>很無聊</span><span>很投入</span></div></div>
+
+  <div class="hd">訊號偵測理論（SDT）</div>
+  <div class="group" id="rSdt"></div>
+
+  <div class="hd">反應時間隨時間變化</div>
+  <div class="fig" id="fig"><svg id="chart"></svg></div>
+  <div class="legend"><span><i style="background:var(--mint)"></i>有效反應</span><span><i style="background:var(--amber)"></i>Lapse ≥ 500 ms</span><span><i style="background:var(--coral)"></i>False start</span><span><i style="background:var(--gold);border-radius:1px;height:2px"></i>移動平均</span><span>虛線：前後半段分界</span></div>
+
+  <div id="cmpWrap" hidden><div class="hd">介面條件比較（自變項 → 依變項）</div><div class="group" id="rCmp"></div>
+    <p class="note">同一位受試者依序玩不同條件（within-subjects），並交替順序以抵銷練習與疲勞效應。</p></div>
+
+  <div class="btns" style="margin-top:22px"><button class="btn sec" id="csvBtn">匯出 CSV</button><button class="btn sec" id="copyBtn">複製資料</button></div>
+  <button class="btn" id="againBtn">再守一夜</button>
+  <button class="btn sec" id="homeBtn">回首頁</button>
+
+  <div class="hd">逐次紀錄</div>
+  <details class="group"><summary id="rawSum">原始資料</summary><div class="tbl"><table class="raw" id="rawTbl"></table></div></details>
+</div></section>
+
+<!-- SHEETS -->
+<div class="scrim" id="introSheet"><div class="sheet" role="dialog" aria-label="遊戲說明">
+  <div class="grab"></div><h2>今晚的任務</h2><p class="mode" id="introMode"></p>
+  <div class="rule"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#fff1c2" opacity=".25"/><circle cx="17" cy="17" r="7" fill="#fffbea"/></svg><p id="rule1"></p></div>
+  <div class="rule"><svg viewBox="0 0 34 34"><rect x="5" y="3" width="24" height="28" rx="5" fill="none" stroke="#64d2ff" stroke-width="2"/><circle cx="17" cy="20" r="4" fill="#64d2ff"/></svg><p id="rule2"></p></div>
+  <div class="rule"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="#ff6b5e" stroke-width="2.5"/><path d="M17 9v10M17 23v2" stroke="#ff6b5e" stroke-width="2.5" stroke-linecap="round"/></svg><p><b>不要搶先</b>還沒出現就點會扣分並中斷連擊，記為 false start。</p></div>
+  <button class="btn" id="goBtn">準備好了</button>
+  <button class="btn sec" id="cancelBtn">取消</button>
+</div></div>
+
+<div class="scrim" id="pauseSheet"><div class="sheet" role="dialog" aria-label="暫停">
+  <div class="grab"></div><h2>守夜暫停中</h2>
+  <p class="note" style="margin:6px 0">暫停期間沒有刺激；繼續後會以新的隨機間隔重新開始計時。正式施測建議一次完成。</p>
+  <button class="btn" id="resumeBtn">繼續守夜</button>
+  <button class="btn sec" id="endBtn" style="color:var(--coral)">放棄本次（不儲存）</button>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+let reduceMotion=false;try{reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
+const cfg={mode:'low',dur:180,isi:[1000,3000],calm:reduceMotion};
+const TIMEOUT=30000,FB_MS=700,LAPSE=500,ANTIC=100;
+const MODE={low:'遊戲・精簡 HUD（主設計）',high:'遊戲・高負荷 HUD（對照）',classic:'經典 PVT（基準）'};
+const MODE_S={low:'精簡 HUD',high:'高負荷 HUD',classic:'經典 PVT'};
+const MHP={p:100,c:70,m:70};
+const LOADM={a:200,b:100,k:80}; // Midterm Q5: RT = a + b·log2(m+1) + k·n
+const TLX=[['md','心智需求','Mental demand','很低','很高'],['pd','身體需求','Physical demand','很低','很高'],['td','時間壓力','Temporal demand','很低','很高'],
+  ['pf','表現','Performance（0 = 非常成功）','完美','失敗'],['ef','努力程度','Effort','很低','很高'],['fr','挫折感','Frustration','很低','很高']];
+const MODE_TXT={
+  low:{note:'主設計：遊戲中只顯示三組資訊（chunking），把與任務無關的負荷降到最低。',
+    r1:'<b>船燈一亮就點擊</b>船隻會在海面上的隨機位置、隨機的時間亮起求救燈。',
+    r2:'<b>點螢幕任何地方都可以</b>不用瞄準船。越快越高分，連擊會加成。',
+    cd:'船燈會在海面隨機位置亮起，<br>看到就立刻點擊螢幕任何地方'},
+  high:{note:'對照組：船燈和規則都一樣，但天空區域多了持續變動、與任務無關的資訊，用來量測外在認知負荷的影響。',
+    r1:'<b>船燈一亮就點擊</b>規則和主設計相同，船隻在海面隨機位置亮起。',
+    r2:'<b>上方會有很多資訊</b>通訊、統計、燃料與風速都會一直變動，它們都和任務無關，你可以忽略。',
+    cd:'上方資訊會一直變動，<br>只要專心看海面上的船燈'},
+  classic:{note:'基準組：黑底中央的紅色計數器，與 PsyToolkit PVT-B 相同，沒有遊戲元素。',
+    r1:'<b>數字一出現就點擊</b>畫面中央的紅色計數器開始跑時立刻反應。',
+    r2:'<b>點螢幕任何地方都可以</b>這是基準組，用來和遊戲版比較效度、負荷與投入程度。',
+    cd:'中央的計數器開始跑時，<br>立刻點擊螢幕任何地方'}};
+
+/* ---------- navigation & settings ---------- */
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));}
+function setModeText(){$('#modeNote').textContent=MODE_TXT[cfg.mode].note;}
+document.querySelectorAll('.seg').forEach(seg=>seg.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  const k=seg.dataset.k,v=b.dataset.v;
+  if(k==='mode'){cfg.mode=v;setModeText();}
+  if(k==='dur')cfg.dur=+v;
+  if(k==='isi')cfg.isi=v.split('-').map(Number);
+  if(k==='calm')cfg.calm=v==='1';
+}));
+if(cfg.calm){$('#calm0').classList.remove('on');$('#calm1').classList.add('on');}
+setModeText();
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800);}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- canvas scene ---------- */
+const cv=$('#cv'),cx=cv.getContext('2d');
+let W=0,H=0,hz=0,band=0,L={x:0,y:0,top:0,base:0,w:0},stars=[],skyG,seaG;
+const LANTERN=34;
+function resize(){
+  const dpr=Math.min(window.devicePixelRatio||1,3);W=innerWidth;H=innerHeight;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  hz=H*0.5;band=H*0.30;
+  const lw=Math.max(18,Math.min(38,W*0.06));
+  L={x:Math.max(lw*1.4,W*0.10),base:H*0.92,w:lw};L.top=L.base-Math.min(H*0.32,W*0.55);L.y=L.top-lw*0.32;
+  skyG=cx.createLinearGradient(0,0,0,hz);skyG.addColorStop(0,'#030f15');skyG.addColorStop(1,'#123d48');
+  seaG=cx.createLinearGradient(0,hz,0,H);seaG.addColorStop(0,'#0c3541');seaG.addColorStop(1,'#031014');
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  stars=Array.from({length:Math.round(W*H/9000)},()=>({x:rnd()*W,y:rnd()*hz*0.92,r:rnd()*1.4+0.5,a:rnd()*0.5+0.25,f:rnd()*1.5+0.3,p:rnd()*6}));
+}
+/* Random sea position: horizon … 80% height, x 28–88% width; nearer ships slightly bigger (0.8–1.2×). */
+function randomSpot(prev){
+  const s={x:0.28+Math.random()*0.6,depth:Math.random()};
+  for(let i=0;prev&&i<10&&Math.abs(s.x-prev.x)<0.12;i++)s.x=0.28+Math.random()*0.6;
+  s.scale=0.8+0.4*s.depth;return s;
+}
+const hullPt=s=>({x:s.x*W,y:hz+6+s.depth*band});
+const lanternPt=s=>{const h=hullPt(s);return{x:h.x,y:h.y-LANTERN*s.scale};};
+const classicBox=()=>({x:W/2,y:H*0.45,w:Math.min(240,W*0.6),h:96});
+function drawLighthouse(){
+  const {x,top,base,w}=L;
+  cx.fillStyle='#06161b';cx.beginPath();cx.moveTo(x-w*2.4,H);cx.lineTo(x-w*1.6,base-w*0.4);cx.lineTo(x+w*0.4,base-w*0.7);cx.lineTo(x+w*2.2,base);cx.lineTo(x+w*3,H);cx.fill();
+  cx.fillStyle='#dfe7ea';cx.beginPath();cx.moveTo(x-w*0.6,base-w*0.3);cx.lineTo(x-w*0.38,top);cx.lineTo(x+w*0.38,top);cx.lineTo(x+w*0.6,base-w*0.3);cx.fill();
+  cx.fillStyle='#b9473f';const hh=base-top;
+  for(let i=1;i<4;i++){const y=top+hh*i/4.2,k=(y-top)/hh,half=w*(0.38+0.22*k);cx.fillRect(x-half,y,half*2,hh*0.07);}
+  const g=cx.createRadialGradient(x,L.y,0,x,L.y,w*2.2);g.addColorStop(0,'rgba(255,210,122,.45)');g.addColorStop(1,'rgba(255,210,122,0)');
+  cx.fillStyle=g;cx.fillRect(x-w*2.2,L.y-w*2.2,w*4.4,w*4.4);
+  cx.fillStyle='#ffd27a';cx.fillRect(x-w*0.32,top-w*0.62,w*0.64,w*0.6);
+  cx.fillStyle='#1d2f35';cx.beginPath();cx.moveTo(x-w*0.5,top-w*0.62);cx.lineTo(x,top-w*1.05);cx.lineTo(x+w*0.5,top-w*0.62);cx.fill();
+}
+function drawShip(s,lit){
+  const h=hullPt(s),k=s.scale;
+  cx.save();cx.translate(h.x,h.y);cx.scale(k,k);
+  if(lit){
+    const rg=cx.createLinearGradient(0,4,0,48);rg.addColorStop(0,'rgba(255,230,160,.45)');rg.addColorStop(1,'rgba(255,230,160,0)');
+    cx.fillStyle=rg;cx.fillRect(-6,4,12,44);
+    const g=cx.createRadialGradient(0,-LANTERN,0,0,-LANTERN,30);g.addColorStop(0,'rgba(255,251,234,1)');g.addColorStop(.2,'rgba(255,210,122,.85)');g.addColorStop(.5,'rgba(255,210,122,.3)');g.addColorStop(1,'rgba(255,210,122,0)');
+    cx.fillStyle=g;cx.fillRect(-30,-LANTERN-30,60,60);
+  }
+  cx.fillStyle='#04121a';cx.fillRect(-1,-LANTERN+5,2,LANTERN-11);
+  cx.beginPath();cx.moveTo(-28,-6);cx.lineTo(28,-6);cx.lineTo(21,6);cx.lineTo(-21,6);cx.fill();
+  if(lit){cx.fillStyle='#fffbea';cx.beginPath();cx.arc(0,-LANTERN,6.5,0,7);cx.fill();}
+  cx.restore();
+}
+function label(txt,x,y,size,color,alpha){cx.globalAlpha=alpha;cx.fillStyle=color;cx.font=`800 ${size}px ui-rounded,-apple-system,"SF Pro Rounded","PingFang TC",sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(txt,x,y);cx.globalAlpha=1;}
+function drawClassic(ts){
+  cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+  const b=classicBox();
+  cx.strokeStyle='rgba(255,255,255,.22)';cx.lineWidth=2;cx.strokeRect(b.x-b.w/2,b.y-b.h/2,b.w,b.h);
+  const fb=G&&G.fb&&ts<G.fb.until?G.fb:null;
+  if(G&&G.state==='stim'){const ms=Math.max(0,Math.round(ts-(G.present??G.drawTs)));label(String(ms),b.x,b.y,56,'#ff3b30',1);}
+  else if(fb){
+    if(fb.kind==='hit'){label(String(fb.rt),b.x,b.y,56,fb.lapse?'#ffb35c':'#ffffff',1);label(fb.lapse?'太慢了 · Lapse':'ms',b.x,b.y+70,15,'#9aa',1);}
+    else{label('太早了！',b.x,b.y,40,'#ff6b5e',1);label(fb.tag,b.x,b.y+70,15,'#ffd0cb',1);}
+  }
+}
+function draw(ts){
+  if(G&&G.mode==='classic'){drawClassic(ts);return;}
+  const t=cfg.calm?0:ts/1000;
+  cx.fillStyle=skyG;cx.fillRect(0,0,W,hz);
+  cx.fillStyle='#fff';for(const s of stars){cx.globalAlpha=s.a*(0.65+0.35*Math.sin(t*s.f+s.p));cx.fillRect(s.x,s.y,s.r,s.r);}cx.globalAlpha=1;
+  cx.fillStyle=seaG;cx.fillRect(0,hz,W,H-hz);
+  cx.lineWidth=1.2;
+  for(let k=0;k<7;k++){const y=hz+Math.pow(k+1,1.7)*H*0.011,amp=1+k*1.2;cx.strokeStyle=`rgba(140,210,220,${0.07+k*0.012})`;cx.beginPath();
+    for(let x=0;x<=W+12;x+=12){const yy=y+Math.sin(x*0.02/(1+k*0.3)+t*(0.5+k*0.08)+k)*amp;x?cx.lineTo(x,yy):cx.moveTo(x,yy);}cx.stroke();}
+  const fb=G&&G.fb&&ts<G.fb.until?G.fb:null,a=fb?Math.min(1,(fb.until-ts)/250):0;
+  if(fb&&fb.kind==='hit'){
+    const p=lanternPt(fb.spot),dx=p.x-L.x,dy=p.y-L.y,len=Math.hypot(dx,dy)||1,nx=-dy/len*18,ny=dx/len*18;
+    const bg=cx.createLinearGradient(L.x,L.y,p.x,p.y);bg.addColorStop(0,`rgba(255,210,122,${0.5*a})`);bg.addColorStop(1,`rgba(255,210,122,${0.1*a})`);
+    cx.fillStyle=bg;cx.beginPath();cx.moveTo(L.x,L.y);cx.lineTo(p.x+nx,p.y+ny);cx.lineTo(p.x-nx,p.y-ny);cx.fill();
+  }
+  drawLighthouse();
+  if(G&&G.state==='stim')drawShip(G.spot,true);
+  else if(fb&&fb.kind==='hit')drawShip(fb.spot,false);
+  if(fb){
+    const p=fb.kind==='hit'?lanternPt(fb.spot):{x:W/2,y:H*0.66};
+    const tx=Math.min(Math.max(p.x,90),W-90),ty=Math.max(p.y-56,hz-60);
+    if(fb.kind==='hit'){label(fb.rt+' ms',tx,ty-12,32,fb.lapse?'#ffb35c':'#fffbea',a);label(fb.tag,tx,ty+18,15,fb.lapse?'#ffb35c':'#5ee6b0',a);}
+    else{cx.strokeStyle=`rgba(255,107,94,${0.7*a})`;cx.lineWidth=16;cx.strokeRect(0,0,W,H);label('太早了！',tx,ty-12,32,'#ff6b5e',a);label(fb.tag,tx,ty+18,15,'#ffd0cb',a);}
+  }
+}
+
+/* ---------- high-load HUD (task-irrelevant information, updated continuously) ---------- */
+const MSGS=[n=>`北方海域風速 ${10+n%15} 節，浪高 ${(1+n%4*0.4).toFixed(1)} 公尺`,n=>`補給船 ${String(n%9+1).padStart(2,'0')} 號已入港`,
+  n=>`氣壓 ${1002+n%14} hPa，能見度 ${3+n%6} 公里`,n=>`第 ${n%12+1} 號浮標訊號正常`,n=>`巡邏艇回報：東側航道淨空`,
+  n=>`潮位 ${(1.2+n%5*0.3).toFixed(1)} 公尺，${n%2?'漲潮':'退潮'}中`,n=>`燈塔發電機溫度 ${58+n%9}°C`,n=>`漁船 ${n%7+3} 艘正在返航`];
+let loadIv=null,msgN=0;
+function loadStart(){loadStop();if(G.mode!=='high')return;loadTick();loadIv=setInterval(loadTick,1100);}
+function loadStop(){if(loadIv){clearInterval(loadIv);loadIv=null;}}
+function loadTick(){
+  if(!G||!G.running)return;
+  msgN++;G.msgs++;
+  const tk=$('#ticker');tk.textContent='通訊｜'+MSGS[msgN%MSGS.length](msgN*7);tk.classList.remove('flash');void tk.offsetWidth;tk.classList.add('flash');
+  const el=(now()-G.t0)/1000;
+  $('#lFuel').textContent=Math.max(0,Math.round(100-el/G.dur*60-Math.random()*3))+'%';
+  $('#lWind').textContent=(9+Math.round(Math.random()*12))+' 節';
+}
+function loadStats(){
+  if(G.mode!=='high')return;
+  const resp=G.trials.filter(t=>t.type==='valid'||t.type==='lapse'),last=resp[resp.length-1];
+  $('#lLast').textContent=last?Math.round(last.rt)+' ms':'—';
+  $('#lMean').textContent=resp.length?Math.round(mean(resp.map(t=>t.rt)))+' ms':'—';
+  const hits=G.trials.filter(t=>t.type==='valid').length,stim=resp.length+G.trials.filter(t=>t.type==='timeout').length;
+  $('#lHit').textContent=stim?Math.round(hits/stim*100)+'%':'—';
+  $('#lLapse').textContent=G.trials.filter(t=>t.type==='lapse'||t.type==='timeout').length;
+  $('#lRecent').innerHTML=resp.slice(-5).map(t=>`<span>${Math.round(t.rt)}</span>`).join('');
+  $('#hMult').textContent='倍率 ×'+(1+Math.min(G.streak,20)*0.1).toFixed(1);
+}
+function loadReset(){['#lLast','#lMean','#lHit'].forEach(s=>$(s).textContent='—');$('#lLapse').textContent='0';$('#lFuel').textContent='100%';$('#lRecent').innerHTML='';$('#hMult').textContent='倍率 ×1.0';$('#ticker').textContent='艦隊通訊連線中…';}
+
+/* ---------- PVT engine ---------- */
+let G=null;
+const now=()=>performance.now();
+function stamp(e){let t=e.timeStamp;const n=now();if(!(t>0)||t>n+5||n-t>1000)t=n;return t;}
+function schedule(from){
+  G.isi=cfg.isi[0]+Math.random()*(cfg.isi[1]-cfg.isi[0]);G.due=from+G.isi;G.state='wait';G.drawTs=null;G.present=null;
+  G.spot=G.mode==='classic'?{x:0.5,depth:0,scale:1}:randomSpot(G.spot);
+  if(from<G.endAt)G.windows++;   // one "no-signal" ISI window for SDT
+}
+function begin(){
+  const t0=now();
+  G={t0,endAt:t0+cfg.dur*1000,trials:[],score:0,streak:0,best:0,rescued:0,state:'wait',fb:null,lastTs:0,fSum:0,fN:0,running:true,
+     isiR:cfg.isi.slice(),dur:cfg.dur,mode:cfg.mode,pid:$('#pid').value.trim()||'anon',spot:null,windows:0,msgs:0,rating:null,tlx:null};
+  schedule(t0);loadStart();requestAnimationFrame(loop);
+}
+const rel=x=>x==null?null:+(x-G.t0).toFixed(2);
+function log(type,o,withStim){
+  const p=lanternPt(G.spot),cl=G.mode==='classic';
+  G.trials.push(Object.assign({n:G.trials.length+1,type,mode:G.mode,isi:Math.round(G.isi),
+    sx:withStim?(cl?0.5:+(p.x/W).toFixed(3)):null,sy:withStim?(cl?0.45:+(p.y/H).toFixed(3)):null,sc:withStim?+G.spot.scale.toFixed(2):null},o));
+}
+function loop(ts){
+  if(!G||!G.running)return;
+  if(G.lastTs){const d=ts-G.lastTs;if(d>0&&d<100){G.fSum+=d;G.fN++;}}G.lastTs=ts;
+  if(G.state==='stim'&&G.present==null&&ts>G.drawTs)G.present=ts; // frame after the draw ≈ photon onset
+  if(G.state==='wait'){
+    if(ts>=G.endAt){finish();return;}
+    if(ts>=G.due){G.state='stim';G.drawTs=ts;}
+  }else if(G.state==='stim'){
+    const on=G.present??G.drawTs;
+    if(ts-on>=TIMEOUT){log('timeout',{onset:rel(on),rt:null,draw:rel(G.drawTs),present:rel(G.present),resp:null},true);
+      G.streak=0;G.fb={kind:'hit',spot:G.spot,rt:'—',lapse:true,tag:'船隻漂走了',until:ts+FB_MS};schedule(ts);loadStats();}
+  }
+  hud(ts);draw(ts);requestAnimationFrame(loop);
+}
+let lastSec=-1;
+function hud(ts){
+  const left=Math.max(0,G.endAt-ts),s=Math.ceil(left/1000);
+  if(s!==lastSec){lastSec=s;$('#tLeft').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+  $('#tProg').style.width=(100*(1-left/(G.dur*1000))).toFixed(1)+'%';
+}
+function setHud(){$('#hScore').textContent=G.score;$('#hRescued').textContent='救援 '+G.rescued+' 艘';$('#hStreak').textContent='連擊 '+G.streak;loadStats();}
+function falseStart(tr,rt,tag){
+  const stim=G.state==='stim';
+  log('false_start',{onset:stim?rel(G.present??G.drawTs):null,rt:rt==null?null:+rt.toFixed(1),draw:rel(G.drawTs),present:rel(G.present),resp:rel(tr)},stim);
+  G.streak=0;G.score=Math.max(0,G.score-30);G.fb={kind:'early',tag,until:tr+FB_MS};schedule(tr);setHud();
+}
+function onTap(e){
+  if(!G||!G.running||G.counting)return;
+  if(e.target.closest('.hud-btn'))return;
+  e.preventDefault();
+  const tr=stamp(e);
+  if(G.state==='stim'){
+    const on=G.present??G.drawTs,rt=tr-on;
+    if(rt<ANTIC){falseStart(tr,rt,'預判反應 '+Math.round(rt)+' ms');return;}
+    const lapse=rt>=LAPSE;
+    log(lapse?'lapse':'valid',{onset:rel(on),rt:+rt.toFixed(1),draw:rel(G.drawTs),present:rel(G.present),resp:rel(tr)},true);
+    G.rescued++;
+    if(lapse){G.streak=0;G.score+=10;}
+    else{G.streak++;G.best=Math.max(G.best,G.streak);G.score+=(rt<250?100:rt<300?80:rt<400?60:40)+Math.min(G.streak,20)*5;}
+    G.fb={kind:'hit',spot:G.spot,rt:Math.round(rt),lapse,tag:rt<250?'完美！':rt<300?'很棒':rt<400?'不錯':lapse?'太慢了 · Lapse':'可以',until:tr+FB_MS};
+    schedule(tr);setHud();
+  }else if(G.state==='wait'){
+    falseStart(tr,null,'燈還沒亮');
+  }
+}
+$('#game').addEventListener('pointerdown',onTap,{passive:false});
+$('#game').addEventListener('touchstart',e=>{if(!e.target.closest('.hud-btn'))e.preventDefault();},{passive:false});
+
+/* countdown, pause, quit */
+function openIntro(){
+  const m=MODE_TXT[cfg.mode];$('#introMode').textContent=MODE[cfg.mode];$('#rule1').innerHTML=m.r1;$('#rule2').innerHTML=m.r2;
+  $('#introSheet').classList.add('on');
+}
+function startGame(){
+  $('#introSheet').classList.remove('on');show('game');resize();lastSec=-1;
+  const gm=$('#game');gm.classList.toggle('classic',cfg.mode==='classic');gm.classList.toggle('high',cfg.mode==='high');
+  G={state:'wait',counting:true,fb:null,mode:cfg.mode};draw(now());loadReset();
+  $('#hScore').textContent='0';$('#hRescued').textContent='救援 0 艘';$('#hStreak').textContent='連擊 0';
+  $('#tLeft').textContent=Math.floor(cfg.dur/60)+':'+String(cfg.dur%60).padStart(2,'0');$('#tProg').style.width='0';
+  $('#countTxt').innerHTML=MODE_TXT[cfg.mode].cd;
+  const c=$('#count');c.classList.add('on');let n=3;$('#countN').textContent=n;
+  const iv=setInterval(()=>{n--;if(n>0){$('#countN').textContent=n;}else{clearInterval(iv);c.classList.remove('on');begin();}},800);
+}
+let pausedAt=0;
+function pause(){if(!G||!G.running)return;G.running=false;loadStop();pausedAt=now();$('#pauseSheet').classList.add('on');}
+$('#quitBtn').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#quitBtn').addEventListener('click',pause);
+$('#resumeBtn').addEventListener('click',()=>{$('#pauseSheet').classList.remove('on');const t=now();G.endAt+=t-pausedAt;G.fb=null;G.lastTs=0;G.windows--;schedule(t);G.running=true;loadStart();requestAnimationFrame(loop);});
+$('#endBtn').addEventListener('click',()=>{$('#pauseSheet').classList.remove('on');loadStop();G=null;show('home');renderHist();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+addEventListener('resize',()=>{if($('#game').classList.contains('on')){resize();if(G&&!G.running)draw(now());}if($('#result').classList.contains('on'))drawChart();});
+
+/* ---------- statistics ---------- */
+const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:NaN;
+function pct(sorted,p){if(!sorted.length)return NaN;const i=(sorted.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return sorted[lo]+(sorted[hi]-sorted[lo])*(i-lo);}
+function sdev(a){if(a.length<2)return NaN;const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1));}
+function zinv(p){ // inverse standard normal CDF (Acklam)
+  const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],
+    b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],
+    c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],
+    d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416],pl=0.02425;
+  let q,r;
+  if(p<pl){q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  q=p-0.5;r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+/* The 7 PVT measures as defined in Lecture Topic 6 (slides 10–11), plus Task-1 trial statistics. */
+function metrics(tr,windows){
+  const resp=tr.filter(t=>t.type==='valid'||t.type==='lapse');
+  const rts=resp.map(t=>t.rt).sort((a,b)=>a-b),n=rts.length;
+  const rec=rts.map(r=>1000/r);                 // fastest first
+  const recAsc=rec.slice().sort((a,b)=>a-b);
+  const k=Math.max(1,Math.round(n*0.1));
+  const fs=tr.filter(t=>t.type==='false_start').length,to=tr.filter(t=>t.type==='timeout').length;
+  const hits=tr.filter(t=>t.type==='valid').length,lapses=tr.filter(t=>t.type==='lapse').length+to;
+  const sd=sdev(rts),mRT=mean(rts);
+  const signals=hits+lapses,Hc=(hits+0.5)/(signals+1),Fc=(fs+0.5)/(windows+1);
+  return{n,fs,to,hits,lapses,total:tr.length,windows,
+    recip:mean(rec),recip500:mean(rts.filter(r=>r<LAPSE).map(r=>1000/r)),recipVar:pct(recAsc,0.9)-pct(recAsc,0.1),
+    falseRT:n?fs/n*100:NaN,fast10:n?mean(rec.slice(0,k)):NaN,slow10:n?mean(rec.slice(n-k)):NaN,
+    meanRT:mRT,medRT:pct(rts,0.5),sd,cv:sd/mRT,
+    hitRate:signals?hits/signals:NaN,faRate:windows?Math.min(1,fs/windows):NaN,cr:Math.max(0,windows-fs),dprime:signals?zinv(Hc)-zinv(Fc):NaN};
+}
+/* Time-on-task: first vs second half of the session. */
+function halves(g){
+  const mid=g.dur*500;
+  return[0,1].map(h=>{
+    const tr=g.trials.filter(t=>{const x=t.onset??t.resp;return h?x>=mid:x<mid;});
+    const rts=tr.filter(t=>t.type==='valid'||t.type==='lapse').map(t=>t.rt).sort((a,b)=>a-b);
+    return{med:pct(rts,0.5),lapses:tr.filter(t=>t.type==='lapse'||t.type==='timeout').length,fs:tr.filter(t=>t.type==='false_start').length,n:rts.length};
+  });
+}
+const f0=x=>isFinite(x)?Math.round(x).toString():'—',f1=x=>isFinite(x)?x.toFixed(1):'—',f2=x=>isFinite(x)?x.toFixed(2):'—';
+const row=(l,s,v,u)=>`<div class="row"><div class="l">${l}<small>${s}</small></div><div class="v">${v}${u?`<i>${u}</i>`:''}</div></div>`;
+
+/* ---------- results ---------- */
+function finish(){
+  G.running=false;loadStop();const g=G,m=metrics(g.trials,g.windows);g.m=m;
+  const fr=g.fN?1000/(g.fSum/g.fN):60;
+  const d=new Date();g.date=d;
+  $('#rMeta').textContent=`${d.toLocaleString('zh-TW',{hour12:false})} · ${g.pid} · ${MODE[g.mode]} · ISI ${g.isiR[0]/1000}–${g.isiR[1]/1000} s · ${g.dur} 秒`;
+  const err=m.lapses+m.fs;
+  const [gr,title,adv]=!m.n?['–','沒有有效反應','這次沒有收到任何有效反應，請重新開始。']:
+    err<=1&&m.medRT<300?['S','鷹眼守夜人','警覺度非常好，反應快又穩定。']:
+    err<=3&&m.medRT<350?['A','清醒的守夜人','整體警覺度良好，偶有小失誤。']:
+    err<=6?['B','有點疲倦','失誤開始增加，可以起身走動或喝口水再繼續。']:
+    ['C','需要休息','lapse 與 false start 偏多，建議休息 15–20 分鐘，暫時避免開車等高風險任務。'];
+  $('#rGrade').textContent=gr;$('#rTitle').textContent=title;$('#rAdvice').textContent=adv;
+  $('#kScore').textContent=g.score;$('#kRescued').textContent=g.rescued;$('#kStreak').textContent=g.best;
+  const w=$('#rWarn');w.hidden=g.mode!=='high';w.textContent='「高負荷 HUD」是認知負荷對照條件：刺激相同，但畫面多了與任務無關的資訊。請和「精簡 HUD」的結果比較。';
+  $('#rMetrics').innerHTML=[
+    row('1. 1/RT','所有有效反應的平均倒數反應時間',f2(m.recip),'1/s'),
+    row('2. 1/RT500','排除 lapse（RT &lt; 500 ms）的平均 1/RT',f2(m.recip500),'1/s'),
+    row('3. 1/RT variability','1/RT 第 10 至 90 百分位的範圍',f2(m.recipVar),'1/s'),
+    row('4. False RT','false start ÷ 有效刺激數',f1(m.falseRT),'%'),
+    row('5. Lapses','RT ≥ 500 ms（含 timeout）',`${m.lapses} <i>次 · ${m.n+m.to?f1(m.lapses/(m.n+m.to)*100):'—'}%</i>`,''),
+    row('6. Fastest 10%','最快 10% 反應的平均 1/RT',f2(m.fast10),'1/s'),
+    row('7. Slowest 10%','最慢 10% 反應的平均 1/RT',f2(m.slow10),'1/s')].join('');
+  $('#rCounts').innerHTML=[
+    row('總試次','Total trials（含 false start）',m.total),
+    row('有效試次','Valid trials（RT ≥ 100 ms）',m.n),
+    row('錯誤試次','False starts + lapses',err),
+    row('平均 / 中位數 RT','Mean / median RT',`${f0(m.meanRT)} / ${f0(m.medRT)}`,'ms'),
+    row('變異係數 CV','σ/μ，&lt; 0.33 代表表現穩定',f2(m.cv),''),
+    row('畫面更新率','時間解析度約 ±1 畫格',Math.round(fr),'Hz')].join('');
+  renderLoad(g,m);renderTlx();
+  $('#rSdt').innerHTML=`<table class="sdt"><tr><th></th><th>有點擊</th><th>沒點擊</th></tr>
+    <tr><th>有刺激</th><td class="h"><b>${m.hits}</b>Hit</td><td class="m"><b>${m.lapses}</b>Miss（lapse）</td></tr>
+    <tr><th>無刺激</th><td class="f"><b>${m.fs}</b>False alarm</td><td class="c"><b>${m.cr}</b>Correct rejection</td></tr></table>`+
+    row('Hit rate（敏感度）','Hits ÷ (Hits + Misses)',isFinite(m.hitRate)?(m.hitRate*100).toFixed(1):'—','%')+
+    row('False-alarm rate','False starts ÷ 等待期（ISI）次數',isFinite(m.faRate)?(m.faRate*100).toFixed(1):'—','%')+
+    row('d′','Z(hit rate) − Z(FA rate)，log-linear 校正',f2(m.dprime),'');
+  $('#rawSum').textContent=`原始資料（${g.trials.length} 筆）`;
+  $('#rawTbl').innerHTML='<tr><th>#</th><th>類型</th><th>開始 s</th><th>ISI</th><th>RT ms</th></tr>'+g.trials.map(t=>
+    `<tr><td>${t.n}</td><td class="t-${t.type}">${t.type}</td><td>${((t.onset??t.resp)/1000).toFixed(2)}</td><td>${t.isi}</td><td>${t.rt==null?'—':t.rt.toFixed(1)}</td></tr>`).join('');
+  document.querySelectorAll('#rate button').forEach(b=>b.classList.remove('on'));
+  saveHist(g);renderCmp();show('result');$('#result').scrollTop=0;drawChart();
+}
+function renderLoad(g,m){
+  const hv=halves(g),d=hv[1].med-hv[0].med;
+  const pred=LOADM.a+LOADM.b*Math.log2(1+1)+LOADM.k*0,mhp=MHP.p+MHP.c+MHP.m;
+  const info=g.mode==='high'?`三組 + 6 項即時數據、最近 5 次 RT、倍率、${g.msgs} 則通訊`:g.mode==='low'?'三組（時間、分數、救援／連擊）':'只有時間進度';
+  $('#rLoad').innerHTML=
+    row('介面條件（自變項）',esc(info),esc(MODE_S[g.mode]),'')+
+    `<div class="halves"><div><span>前半段（0–${g.dur/2} s）</span><b>${f0(hv[0].med)}<small> ms</small></b><small>Lapses ${hv[0].lapses} · FS ${hv[0].fs}</small></div>
+      <div><span>後半段（${g.dur/2}–${g.dur} s）</span><b>${f0(hv[1].med)}<small> ms</small></b><small>Lapses ${hv[1].lapses} · FS ${hv[1].fs}</small></div></div>`+
+    row('Time-on-task 變化',isFinite(d)?(d>20?'後半段明顯變慢，警覺度隨時間下降':d<-20?'後半段反而變快（可能是練習效應）':'前後差異不大，警覺度維持穩定'):'資料不足',
+      isFinite(d)?(d>=0?'+':'−')+f0(Math.abs(d)):'—','ms')+
+    row('負荷模型預測（期中 Q5）','RT = a + b·log₂(m+1) + k·n；PVT 只有一種反應、不需記憶（m = 1、n = 0）',f0(pred),'ms')+
+    row('你的中位數 RT',isFinite(m.medRT)?`比負荷模型${m.medRT>=pred?'慢':'快'} ${f0(Math.abs(m.medRT-pred))} ms；MHP 預測 ${mhp} ms`:'—',f0(m.medRT),'ms')+
+    row('若加入 1-back 記憶負荷','每多一層 n 約 +80 ms；本遊戲刻意不加，以免 RT 混入記憶時間','+'+LOADM.k,'ms')+
+    `<div class="row" id="tlxRow">${tlxRowInner(g)}</div>`;
+}
+function tlxRaw(t){return t?mean(TLX.map(x=>t[x[0]])):NaN;}
+function tlxRowInner(g){const r=tlxRaw(g.tlx);return `<div class="l">NASA-TLX（Raw TLX）<small>${g.tlx?'六個分量表平均，愈高代表負荷愈重':'請在下方填寫'}</small></div><div class="v">${f0(r)}<i>/ 100</i></div>`;}
+function renderTlx(){
+  $('#tlx').innerHTML=TLX.map(x=>`<div class="tlx"><label class="tlx-h" for="tlx-${x[0]}"><span>${x[1]}<small>${x[2]}</small></span><output id="tlxo-${x[0]}">—</output></label>
+    <input type="range" id="tlx-${x[0]}" data-k="${x[0]}" min="0" max="100" step="5" value="50" aria-label="${x[1]}"><div class="tlx-e"><span>${x[3]}</span><span>${x[4]}</span></div></div>`).join('');
+}
+$('#tlx').addEventListener('input',e=>{
+  const k=e.target.dataset.k;if(!k||!G)return;
+  if(!G.tlx){G.tlx={};TLX.forEach(x=>{G.tlx[x[0]]=50;$('#tlxo-'+x[0]).textContent='50';});}
+  G.tlx[k]=+e.target.value;$('#tlxo-'+k).textContent=e.target.value;
+  const r=$('#tlxRow');if(r)r.innerHTML=tlxRowInner(G);
+});
+$('#tlx').addEventListener('change',()=>{if(G&&G.tlx){updHist({t:Math.round(tlxRaw(G.tlx))});renderCmp();}});
+function drawChart(){
+  const g=G;if(!g||!g.trials)return;const s=$('#chart'),W2=s.clientWidth,H2=s.clientHeight;if(!W2)return;
+  const p={l:40,r:12,t:14,b:26},iw=W2-p.l-p.r,ih=H2-p.t-p.b;
+  const pts=g.trials.filter(t=>t.rt!=null&&t.type!=='false_start');
+  const ymax=Math.max(600,Math.ceil(Math.max(0,...pts.map(t=>t.rt))/100)*100);
+  const X=sec=>p.l+iw*Math.min(1,sec/g.dur),Y=v=>p.t+ih*(1-Math.min(v,ymax)/ymax);
+  let h=`<line x1="${X(g.dur/2)}" x2="${X(g.dur/2)}" y1="${p.t}" y2="${p.t+ih}" stroke="rgba(255,255,255,.2)" stroke-dasharray="2 4"/>`;
+  for(let v=0;v<=ymax;v+=ymax>1000?500:200)h+=`<line x1="${p.l}" x2="${W2-p.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${p.l-6}" y="${Y(v)+4}" fill="rgba(235,245,247,.5)" font-size="11" text-anchor="end">${v}</text>`;
+  const ticks=g.dur>=120?[0,60,120,180].filter(x=>x<=g.dur):[0,10,20,30];
+  ticks.forEach(x=>h+=`<text x="${X(x)}" y="${H2-8}" fill="rgba(235,245,247,.5)" font-size="11" text-anchor="middle">${x}s</text>`);
+  h+=`<line x1="${p.l}" x2="${W2-p.r}" y1="${Y(LAPSE)}" y2="${Y(LAPSE)}" stroke="#ffb35c" stroke-dasharray="4 4" opacity=".7"/><text x="${p.l+4}" y="${Y(LAPSE)-5}" fill="#ffb35c" font-size="11">lapse 500 ms</text>`;
+  if(pts.length>2){const ma=pts.map((t,i)=>{const w=pts.slice(Math.max(0,i-4),i+1);return[X(t.onset/1000),Y(mean(w.map(x=>x.rt)))];});
+    h+=`<polyline points="${ma.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#ffd27a" stroke-width="2" opacity=".85"/>`;}
+  pts.forEach(t=>h+=`<circle cx="${X(t.onset/1000).toFixed(1)}" cy="${Y(t.rt).toFixed(1)}" r="3.6" fill="${t.type==='valid'?'#5ee6b0':'#ffb35c'}"/>`);
+  g.trials.filter(t=>t.type==='false_start').forEach(t=>{const x=X(t.resp/1000),y=p.t+ih;h+=`<path d="M${x-5} ${y} L${x+5} ${y} L${x} ${y-8}Z" fill="#ff6b5e"/>`;});
+  s.innerHTML=h;
+}
+
+/* ---------- satisfaction rating ---------- */
+$('#rate').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!G)return;G.rating=+b.dataset.v;
+  document.querySelectorAll('#rate button').forEach(x=>x.classList.toggle('on',x===b));
+  updHist({r:G.rating});renderCmp();toast('已記錄投入程度 '+G.rating+' / 5');
+});
+
+/* ---------- export ---------- */
+const BOM='﻿'; // lets Excel read UTF-8 (Chinese IDs) correctly
+const cell=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+const TRIAL_COLS='trial,type,condition,isi_ms,stim_onset_ms,rt_ms,response_ms,draw_ts_ms,present_ts_ms,stim_x,stim_y,stim_scale';
+const trialCells=(t,mode)=>[t.n,t.type,t.mode||mode,t.isi,t.onset,t.rt,t.resp,t.draw,t.present,t.sx,t.sy,t.sc];
+function csv(g){
+  const tl=g.tlx?Math.round(tlxRaw(g.tlx)):'';
+  return BOM+TRIAL_COLS+',participant,engagement,nasa_tlx_raw\n'+g.trials.map(t=>[...trialCells(t,g.mode),g.pid,g.rating,tl].map(cell).join(',')).join('\n')+'\n';
+}
+/* Every saved 3-minute session in one long-format file (one row per trial), oldest first. */
+function csvAll(){
+  const h=getHist().filter(r=>r.tr&&r.tr.length).reverse();
+  const head='session,session_start,participant,isi_range_s,'+TRIAL_COLS+',score,engagement,nasa_tlx_raw';
+  return BOM+head+'\n'+h.map((r,i)=>r.tr.map(t=>[i+1,r.d,r.pid||'',r.isi?r.isi.map(x=>x/1000).join('-'):'',...trialCells(t,histMode(r)),r.s,r.r,r.t].map(cell).join(',')).join('\n')).join('\n')+'\n';
+}
+function fname(g){const d=g.date,z=n=>String(n).padStart(2,'0');return `nightwatch_${g.pid.replace(/[^\w-]/g,'_')}_${g.mode}_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.csv`;}
+/* Inside a Claude artifact, files are saved through the platform's downloads capability;
+   opened as a plain file (e.g. iPhone Safari) it falls back to the share sheet or a normal download. */
+let dlNs=null;
+try{if(window.claude&&typeof window.claude.use==='function')Promise.resolve(window.claude.use('downloads')).then(d=>{dlNs=d;},()=>{});}catch(e){}
+async function saveFile(name,text){
+  if(dlNs){
+    try{await dlNs.save({filename:name,data:text});toast('已儲存 '+name);}
+    catch(e){const c=e&&e.code;
+      if(c==='declined')return;
+      toast(c==='rate_limited'?'存檔視窗還開著，請稍候再試':c==='host_unavailable'?'這個 App 無法存檔，請用瀏覽器開啟或改用「複製資料」':'這裡無法存檔，請改用「複製資料」');}
+    return;
+  }
+  const blob=new Blob([text],{type:'text/csv;charset=utf-8'});
+  try{const file=new File([blob],name,{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('已下載 '+name);}catch(e){toast('此環境無法下載，請用「複製資料」');}
+}
+$('#copyBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv(G).replace(BOM,''));toast('已複製 CSV 到剪貼簿');}catch(e){toast('無法複製，請改用匯出');}});
+$('#csvBtn').addEventListener('click',()=>{if(G&&G.trials)saveFile(fname(G),csv(G));});
+$('#allBtn').addEventListener('click',()=>{
+  const n=getHist().filter(r=>r.tr&&r.tr.length).length;if(!n){toast('還沒有可匯出的 3 分鐘場次');return;}
+  const d=new Date(),z=x=>String(x).padStart(2,'0');
+  saveFile(`nightwatch_all_sessions_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}.csv`,csvAll());
+});
+$('#againBtn').addEventListener('click',openIntro);
+$('#homeBtn').addEventListener('click',()=>{show('home');renderHist();});
+
+/* ---------- history & condition comparison (this browser only) ---------- */
+const HK='nightwatch.history';
+function getHist(){try{return JSON.parse(localStorage.getItem(HK)||'[]').filter(r=>r.mode!=='ship');}catch(e){return [];}}
+function saveHist(g){if(g.dur<180)return;try{const h=JSON.parse(localStorage.getItem(HK)||'[]');h.unshift({d:g.date.toISOString(),mode:g.mode,pid:g.pid,isi:g.isiR,med:Math.round(g.m.medRT)||0,l:g.m.lapses,fs:g.m.fs,s:g.score,r:null,t:null,tr:g.trials});localStorage.setItem(HK,JSON.stringify(h.slice(0,20)));}catch(e){}}
+function updHist(o){try{const h=JSON.parse(localStorage.getItem(HK)||'[]');if(h[0]&&G&&G.date&&h[0].d===G.date.toISOString()){Object.assign(h[0],o);localStorage.setItem(HK,JSON.stringify(h));}}catch(e){}}
+const histMode=r=>MODE[r.mode]?r.mode:'low';
+function renderHist(){
+  const h=getHist(),k=h.filter(r=>r.tr&&r.tr.length).length;$('#histWrap').hidden=!h.length;
+  $('#allBtn').textContent=`匯出所有場次 CSV（${k} 場）`;$('#allNote').textContent='每場 3 分鐘的逐次資料都存在這台裝置的瀏覽器裡（最多 20 場），匯出成一個檔案，每一列是一個試次。';
+  $('#hist').innerHTML=h.slice(0,4).map(r=>{const d=new Date(r.d);return `<div class="row"><div class="l">${esc(d.toLocaleDateString('zh-TW'))} ${esc(d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}))} · ${esc(MODE_S[histMode(r)])}<small>Lapses ${esc(r.l)} · False starts ${esc(r.fs)}${r.t!=null?` · TLX ${esc(r.t)}`:''}${r.r?` · 投入 ${esc(r.r)}/5`:''}</small></div><div class="v">${esc(r.med)}<i>ms 中位數</i></div></div>`;}).join('');
+}
+function renderCmp(){
+  const h=getHist(),modes=['low','high','classic'].filter(k=>h.some(r=>histMode(r)===k));
+  $('#cmpWrap').hidden=modes.length<2;if(modes.length<2)return;
+  $('#rCmp').innerHTML=modes.map(k=>{const s=h.filter(r=>histMode(r)===k),rs=s.filter(r=>r.r),ts=s.filter(r=>r.t!=null);
+    return row(esc(MODE_S[k]),`${s.length} 場 · Lapses ${f1(mean(s.map(r=>r.l)))} · FS ${f1(mean(s.map(r=>r.fs)))} · TLX ${ts.length?f0(mean(ts.map(r=>r.t))):'—'} · 投入 ${rs.length?f1(mean(rs.map(r=>r.r))):'—'}/5`,f0(mean(s.map(r=>r.med))),'ms 中位數');}).join('');
+}
+
+$('#startBtn').addEventListener('click',openIntro);
+$('#cancelBtn').addEventListener('click',()=>$('#introSheet').classList.remove('on'));
+$('#goBtn').addEventListener('click',startGame);
+renderHist();
+}
+</script>
+</body>
+</html>

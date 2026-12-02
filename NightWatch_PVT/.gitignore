@@ -1,0 +1,8 @@
+# exported participant data — keep out of the public repo
+*.csv
+*.xlsx
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

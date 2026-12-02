@@ -1,0 +1,14 @@
+# Demo videos are hosted on YouTube (see README), not stored in the repo
+*.mov
+*.MOV
+*.mp4
+*.MP4
+*.m4v
+
+# Office lock / temp files
+~$*
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
